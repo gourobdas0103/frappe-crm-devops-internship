@@ -53,6 +53,10 @@ if [ -n "${SITE_PKGS}" ] && [ -d "apps/crm/crm" ] && [ ! -e "${SITE_PKGS}/frappe
     ln -sf /home/frappe/frappe-bench/apps/crm/crm "${SITE_PKGS}/frappecrm" || true
 fi
 
+# Ensure sites/assets/crm symlink exists for serving /assets/crm/frontend/
+mkdir -p /home/frappe/frappe-bench/sites/assets
+ln -sfn /home/frappe/frappe-bench/apps/crm/crm/public /home/frappe/frappe-bench/sites/assets/crm
+
 TABLE_COUNT=$(mariadb --defaults-file=/home/frappe/.my.cnf -sse "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = '${DB_NAME}';" 2>/dev/null || echo "0")
 CRM_INSTALLED=$(mariadb --defaults-file=/home/frappe/.my.cnf -sse "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = '${DB_NAME}' AND TABLE_NAME = 'tabCRM Lead';" 2>/dev/null || echo "0")
 echo "[INFO] Detected ${TABLE_COUNT} tables (CRM Lead table: ${CRM_INSTALLED}) in database '${DB_NAME}'."

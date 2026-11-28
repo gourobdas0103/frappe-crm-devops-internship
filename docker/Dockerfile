@@ -43,7 +43,10 @@ RUN ./env/bin/pip install --no-cache-dir -e apps/crm && \
 RUN cd apps/crm/frontend && \
     yarn install --frozen-lockfile || yarn install && \
     yarn build && \
-    cd /home/frappe/frappe-bench
+    rm -rf node_modules /home/frappe/.cache && \
+    cd /home/frappe/frappe-bench && \
+    mkdir -p /home/frappe/frappe-bench/sites/assets && \
+    ln -sfn /home/frappe/frappe-bench/apps/crm/crm/public /home/frappe/frappe-bench/sites/assets/crm
 
 # Ensure Python can resolve frappecrm alias to crm
 RUN ./env/bin/python -c "import site, os; os.symlink('/home/frappe/frappe-bench/apps/crm/crm', os.path.join(site.getsitepackages()[0], 'frappecrm'))" 2>/dev/null || true
