@@ -1,74 +1,85 @@
-# Task 15: FinOps Cloud Cost Optimization & Enterprise Architecture
+# Task 15: Frappe CRM Enterprise Cloud Architecture & FinOps Optimization
 
-**Project:** Frappe CRM Enterprise Production Infrastructure (`PearlThoughts-Intern-DevOps/frappe-crm-devops-internship`)  
-**Candidate Name:** Gourob Das (`gourobdas0103`)  
+**Project:** `PearlThoughts-Intern-DevOps/frappe-crm-devops-internship`  
+**Candidate:** Gourob Das (`gourobdas0103`)  
 **AWS Account ID:** `394123064953`  
 **Target Region:** `ap-south-1` (Asia Pacific - Mumbai)  
 **Branch:** `task15-gourobdas0103`  
+**Framework:** FinOps Foundation Operating Model (*Inform, Optimize, Operate*)  
 
 ---
 
-## Overview of Task 15 Deliverables
+## 1. Project Overview
 
-This directory (`task15/`) contains all the deliverables, documentation, and infrastructure code generated for **Task 15: FinOps Cloud Cost Optimization & Enterprise Documentation**.
+This project deploys **Frappe CRM** as a production-grade, zero-downtime, cost-optimized containerized application on **AWS ECS Fargate** using **Terraform (IaC)** and **GitHub Actions CI/CD**.
 
-```
+- **Compute Layer:** Serverless **AWS ECS Fargate** (`frappe-crm-cluster` / `frappe-crm-service`) running a hybrid **Fargate On-Demand + Fargate Spot** strategy (1 guaranteed base Fargate task + 80% Spot allocation for scale-out tasks).
+- **Load Balancing & Blue-Green Routing:** **Application Load Balancer (ALB)** with Blue (`Port 80`) and Green (`Port 8080`) target groups, tuned `30s` idle timeout, and CodeDeploy deployment controller.
+- **Data & Caching Tier:** **Amazon RDS MariaDB 10.11** (`db.t4g.micro`, `20 GB gp3` with `50 GB` storage autoscaling cap) and **Amazon ElastiCache Redis 7.0** (`cache.t4g.micro`) inside private subnets.
+- **Private Networking (FinOps):** **AWS S3 Gateway Endpoint** (`$0.00/GB` container layer pulls) and **PrivateLink Interface Endpoints** for ECR API, ECR DKR, CloudWatch Logs, and Secrets Manager.
+- **Governance & Observability:** Standardized AWS Cost Allocation Tags (`CostCenter = DevOps-FinOps`), `$50.00 USD/month` **AWS Budget** with 80% actual / 100% forecasted SNS + email alerts, 7-day CloudWatch log retention, and 5-release ECR lifecycle policies.
+
+---
+
+## 2. Live Production Endpoints
+
+- **Frappe CRM Workspace (Vue 3 SPA):** [http://frappe-crm-alb-1813979553.ap-south-1.elb.amazonaws.com/crm](http://frappe-crm-alb-1813979553.ap-south-1.elb.amazonaws.com/crm)
+- **CRM Leads List View:** [http://frappe-crm-alb-1813979553.ap-south-1.elb.amazonaws.com/crm/leads/view/list](http://frappe-crm-alb-1813979553.ap-south-1.elb.amazonaws.com/crm/leads/view/list)
+- **Frappe Backend Desk:** [http://frappe-crm-alb-1813979553.ap-south-1.elb.amazonaws.com/app](http://frappe-crm-alb-1813979553.ap-south-1.elb.amazonaws.com/app)
+- **Health Check API:** [http://frappe-crm-alb-1813979553.ap-south-1.elb.amazonaws.com/api/method/frappe.ping](http://frappe-crm-alb-1813979553.ap-south-1.elb.amazonaws.com/api/method/frappe.ping)
+
+---
+
+## 3. FinOps Cost Savings Summary (`ap-south-1`)
+
+| Optimization Area | Task 14 Baseline | Task 15 Optimized | Monthly Savings |
+| :--- | :--- | :--- | :--- |
+| **ECS Compute** | 2 On-Demand tasks 24/7 ($72.08) | 1 Base Fargate + Spot scheduled ($42.79) | **+$29.29 / mo (40.6%)** |
+| **NAT Data Transfer** | ~100 GB over NAT GW ($4.50) | Free S3 Gateway Endpoint ($0.00) | **+$4.50 / mo (100%)** |
+| **ECR Registry Storage** | Unmanaged ~36 GB ($3.60) | Last 5 tagged + 1-day untagged ($0.60) | **+$3.00 / mo (83.3%)** |
+| **CloudWatch Logs** | Indefinite retention ($5.00+) | 7-day retention policy ($0.13) | **+$4.87 / mo (97.4%)** |
+| **Total Monthly Run Rate** | **$174.53 / month** | **$136.87 / month** | **+$37.66 / mo (21.6% Immediate)** |
+
+*(Under peak 4-task load, total savings scale to **+$90.21 / month / 36.6% reduction**.)*
+
+---
+
+## 4. Repository Structure (Task 15 Deliverables)
+
+```text
 task15/
-├── README.md                           # This index file
+├── README.md                           # Project overview & Task 15 index
 ├── docs/
-│   ├── FINOPS_COST_OPTIMIZATION.md     # Comprehensive architecture & FinOps strategy guide
-│   └── COST_BREAKDOWN.md               # Itemized ap-south-1 monthly pricing & ROI analysis
+│   ├── FINOPS_COST_OPTIMIZATION.md     # Full FinOps architecture, Mermaid diagrams & runbook
+│   └── COST_BREAKDOWN.md               # Itemized ap-south-1 pricing & ROI model
 └── terraform/
-    ├── autoscaling.tf                  # ECS capacity providers (Fargate Spot 80%) & target tracking
+    ├── autoscaling.tf                  # Fargate Spot capacity providers, target tracking & schedules
     ├── finops.tf                       # ECR lifecycle policies, VPC Endpoints & cost tagging
-    └── budgets.tf                      # AWS $50/mo Budget, SNS topic & email alerting
+    └── budgets.tf                      # AWS $50/mo Budget, SNS topic & email alerts
 ```
 
 ---
 
-## 1. Documentation
+## 5. Quick Verification Commands
 
-- 📊 **[FinOps Cost Optimization Guide](docs/FINOPS_COST_OPTIMIZATION.md):**
-  - FinOps Foundation framework (*Inform, Optimize, Operate*).
-  - Before-and-after cost matrix.
-  - Hybrid Fargate Spot strategy (1 Base On-Demand, 4 Spot scale-out).
-  - Network optimization with AWS S3 Gateway Endpoint ($0.00/GB data transfer).
-  - Storage lifecycle management (ECR last 5 tagged releases, 7-day CloudWatch log retention).
-  - Spot interruption handling and graceful SIGTERM draining.
-  - Step-by-step verification commands.
+```bash
+# Validate Terraform configuration
+cd terraform && terraform fmt -check && terraform validate
 
-- 💰 **[Itemized Cost Breakdown & ROI Model](docs/COST_BREAKDOWN.md):**
-  - Itemized pricing table calculated for AWS Mumbai (`ap-south-1`).
-  - Mathematical cost formulas for On-Demand vs Fargate Spot.
-  - Load-scaling scenarios (1, 2, 4, and 8 tasks).
-  - Net monthly savings: **+$37.66/month** (21.6% immediate) up to **+$90.21/month** (36.6% peak savings).
+# Verify live VPC Endpoints
+aws ec2 describe-vpc-endpoints --region ap-south-1
 
----
+# Verify ECS Capacity Providers & Auto-Scaling
+aws ecs describe-clusters --clusters frappe-crm-cluster --region ap-south-1
+aws application-autoscaling describe-scalable-targets --service-namespace ecs --region ap-south-1
 
-## 2. Infrastructure as Code (Terraform)
-
-- ⚡ **[terraform/autoscaling.tf](terraform/autoscaling.tf):**
-  - `aws_ecs_cluster_capacity_providers.main`: Fargate + Fargate Spot hybrid strategy.
-  - `aws_appautoscaling_target.ecs`: Minimum 1 task, maximum 4 tasks.
-  - `aws_appautoscaling_policy.ecs_cpu`: Target tracking at 70% average CPU utilization.
-  - `aws_appautoscaling_policy.ecs_memory`: Target tracking at 80% average Memory utilization.
-  - `aws_appautoscaling_scheduled_action`: Off-peak scale down to 1 task (18:00 UTC), business hours scale up to 2 tasks (03:00 UTC).
-
-- 🛡️ **[terraform/finops.tf](terraform/finops.tf):**
-  - `aws_ecr_lifecycle_policy.cleanup`: Expire untagged images older than 1 day; retain last 5 tagged releases.
-  - `aws_vpc_endpoint.s3`: Free S3 Gateway VPC Endpoint to bypass NAT Gateway data processing fees ($0.045/GB).
-  - `aws_vpc_endpoint` interface endpoints: ECR API, ECR DKR, CloudWatch Logs, Secrets Manager.
-  - Security group and cost allocation tagging.
-
-- 🔔 **[terraform/budgets.tf](terraform/budgets.tf):**
-  - `aws_budgets_budget.cost_budget`: Monthly spend limit of $50.00 USD.
-  - `aws_sns_topic.budget_alerts`: Notification topic for alerts.
-  - Automated threshold alerts at **80% actual spend** ($40.00) and **100% forecasted spend** ($50.00).
+# Verify AWS Budget
+aws budgets describe-budget --account-id 394123064953 --budget-name frappe-crm-monthly-cost-budget --region ap-south-1
+```
 
 ---
 
-## 3. Quick Links
+## 6. Links & Pull Request
 
-- **GitHub Branch:** [https://github.com/gourobdas0103/frappe-crm-devops-internship/tree/task15-gourobdas0103](https://github.com/gourobdas0103/frappe-crm-devops-internship/tree/task15-gourobdas0103)
-- **Live Application URL:** [http://frappe-crm-alb-1813979553.ap-south-1.elb.amazonaws.com](http://frappe-crm-alb-1813979553.ap-south-1.elb.amazonaws.com)
-- **Target Upstream PR:** [Create Task 15 PR on GitHub](https://github.com/PearlThoughts-Intern-DevOps/frappe-crm-devops-internship/compare/main...gourobdas0103:frappe-crm-devops-internship:task15-gourobdas0103?expand=1)
+- **GitHub Fork Branch:** [https://github.com/gourobdas0103/frappe-crm-devops-internship/tree/task15-gourobdas0103](https://github.com/gourobdas0103/frappe-crm-devops-internship/tree/task15-gourobdas0103)
+- **Create Upstream PR:** [Open Task 15 PR against main](https://github.com/PearlThoughts-Intern-DevOps/frappe-crm-devops-internship/compare/main...gourobdas0103:frappe-crm-devops-internship:task15-gourobdas0103?expand=1)
