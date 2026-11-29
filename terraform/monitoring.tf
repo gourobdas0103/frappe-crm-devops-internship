@@ -53,19 +53,7 @@ resource "aws_security_group" "monitoring" {
   }
 }
 
-# 3. Allow Grafana Port 3000 on ALB Security Group
-resource "aws_security_group_rule" "alb_grafana_ingress" {
-  count             = var.enable_monitoring ? 1 : 0
-  type              = "ingress"
-  description       = "Grafana UI access via ALB port 3000"
-  from_port         = 3000
-  to_port           = 3000
-  protocol          = "tcp"
-  cidr_blocks       = [var.monitoring_allowed_cidr]
-  security_group_id = aws_security_group.alb.id
-}
-
-# 4. ALB Target Group & Listener for Grafana (Port 3000)
+# 3. ALB Target Group & Listener for Grafana (Port 3000)
 resource "aws_lb_target_group" "grafana" {
   count                = var.enable_monitoring ? 1 : 0
   name                 = "${var.project_name}-tg-grafana"

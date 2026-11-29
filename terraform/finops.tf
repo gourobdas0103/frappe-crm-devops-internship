@@ -64,7 +64,7 @@ resource "aws_security_group" "vpc_endpoints" {
     from_port       = 443
     to_port         = 443
     protocol        = "tcp"
-    security_groups = [aws_security_group.ecs_tasks.id]
+    security_groups = compact([aws_security_group.ecs_tasks.id, var.enable_monitoring ? aws_security_group.monitoring[0].id : ""])
   }
 
   egress {

@@ -24,6 +24,17 @@ resource "aws_security_group" "alb" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
+  dynamic "ingress" {
+    for_each = var.enable_monitoring ? [1] : []
+    content {
+      description = "Grafana UI access via ALB port 3000"
+      from_port   = 3000
+      to_port     = 3000
+      protocol    = "tcp"
+      cidr_blocks = [var.monitoring_allowed_cidr]
+    }
+  }
+
   egress {
     description = "Outbound to anywhere"
     from_port   = 0
