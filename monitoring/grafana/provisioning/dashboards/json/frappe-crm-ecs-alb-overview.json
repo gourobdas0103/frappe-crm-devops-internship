@@ -27,7 +27,7 @@
       "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
       "targets": [
         {
-          "expr": "sum(rate(aws_applicationelb_request_count_sum[5m]))",
+          "expr": "sum(aws_applicationelb_request_count_sum >= 0) / 60",
           "legendFormat": "ALB RPS",
           "refId": "A"
         }
@@ -82,7 +82,7 @@
       "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
       "targets": [
         {
-          "expr": "avg(aws_ecs_running_task_count_average{dimension_ServiceName=\"frappe-crm-service\"}) or sum(aws_applicationelb_healthy_host_count_average)",
+          "expr": "avg(aws_ecs_running_task_count_average{dimension_ServiceName=\"frappe-crm-service\"}) or count(aws_ecs_cpuutilization_average >= 0)",
           "legendFormat": "Running Tasks",
           "refId": "A"
         }
