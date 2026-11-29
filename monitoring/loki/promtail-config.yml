@@ -1,0 +1,46 @@
+# =============================================================================
+# Promtail Configuration — Local Docker Compose Log Shipper for Loki
+# Ships Frappe CRM (web, schedule, worker) & PLG container logs
+# =============================================================================
+
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+  log_level: warn
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+    batchwait: 1s
+    batchsize: 1048576
+
+scrape_configs:
+  - job_name: docker-containers
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 15s
+    relabel_configs:
+      - source_labels: ["__meta_docker_container_name"]
+        regex: "/(.*)"
+        target_label: "container"
+      - source_labels: ["__meta_docker_container_label_com_docker_compose_service"]
+        target_label: "service"
+      - source_labels: ["__meta_docker_container_label_com_docker_compose_project"]
+        target_label: "compose_project"
+      - replacement: "frappe-crm"
+        target_label: "project"
+      - replacement: "local"
+        target_label: "environment"
+      - replacement: "frappe-crm-cluster"
+        target_label: "cluster"
+    pipeline_stages:
+      - docker: {}
+      - match:
+          selector: '{service=~"frappe|web|schedule|worker"}'
+          stages:
+            - regex:
+                expression: '(?P<level>ERROR|WARNING|INFO|DEBUG|CRITICAL)'
+            - labels:
+                level:

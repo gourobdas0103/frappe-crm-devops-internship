@@ -221,6 +221,18 @@ As part of **Task 15: FinOps Cloud Cost Optimization & Enterprise Documentation*
 
 ---
 
+## Production Observability Stack — PLG (Task 16)
+
+As part of **Task 16: Production Observability Stack (Prometheus, Grafana, and Loki)**, full-stack metrics, centralized log aggregation, and FinOps visibility have been integrated on top of the Task 14 Blue-Green and Task 15 FinOps architecture:
+
+- **Prometheus & YACE:** `30s`–`60s` scrape intervals, `7d` TSDB retention, and production alert rules (ALB 5XX, ECS CPU/Memory > 85%, Target Health, RDS saturation, Fargate Spot interruption warning).
+- **Grafana Loki + Promtail / FireLens:** Structured log aggregation for `web`, `schedule`, and `worker` with `168h` (7-day) compactor retention.
+- **Grafana Dashboards-as-Code:** 4 provisioned JSON dashboards (ECS & ALB Overview, Data Tier Health, Centralized Logs Explorer, FinOps & Spot Efficiency).
+- **Terraform & Local Compose:** [`terraform/monitoring.tf`](terraform/monitoring.tf) (`enable_monitoring` toggle, 100% `FARGATE_SPOT`) and [`monitoring/docker-compose.monitoring.yml`](monitoring/docker-compose.monitoring.yml).
+- **Observability Architecture & Runbook:** [`docs/MONITORING_PLG_ARCHITECTURE.md`](docs/MONITORING_PLG_ARCHITECTURE.md) | [`task16/README.md`](task16/README.md)
+
+---
+
 ## Learn and connect
 
 -   [Telegram Public Group](https://t.me/frappecrm)

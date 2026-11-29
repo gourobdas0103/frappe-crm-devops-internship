@@ -1,0 +1,91 @@
+# =============================================================================
+# YACE (Yet Another CloudWatch Exporter) Configuration
+# Collects AWS ALB, ECS Fargate, RDS, and ElastiCache metrics for Prometheus
+# FinOps Alignment: 60s–300s CloudWatch polling to minimize GetMetricData API cost
+# =============================================================================
+
+apiVersion: v1alpha1
+sts-region: ap-south-1
+discovery:
+  exportedTagsOnMetrics:
+    AWS/ECS:
+      - Project
+      - Environment
+    AWS/ApplicationELB:
+      - Project
+      - Environment
+    AWS/RDS:
+      - Project
+      - Environment
+    AWS/ElastiCache:
+      - Project
+      - Environment
+
+  jobs:
+    - type: AWS/ApplicationELB
+      regions:
+        - ap-south-1
+      period: 60
+      length: 300
+      metrics:
+        - name: RequestCount
+          statistics: [Sum]
+        - name: TargetResponseTime
+          statistics: [Average, p95, p99]
+        - name: HTTPCode_Target_2XX_Count
+          statistics: [Sum]
+        - name: HTTPCode_Target_4XX_Count
+          statistics: [Sum]
+        - name: HTTPCode_Target_5XX_Count
+          statistics: [Sum]
+        - name: HealthyHostCount
+          statistics: [Minimum, Average]
+        - name: UnHealthyHostCount
+          statistics: [Maximum]
+
+    - type: AWS/ECS
+      regions:
+        - ap-south-1
+      period: 60
+      length: 300
+      metrics:
+        - name: CPUUtilization
+          statistics: [Average, Maximum]
+        - name: MemoryUtilization
+          statistics: [Average, Maximum]
+        - name: RunningTaskCount
+          statistics: [Average]
+
+    - type: AWS/RDS
+      regions:
+        - ap-south-1
+      period: 60
+      length: 300
+      metrics:
+        - name: CPUUtilization
+          statistics: [Average]
+        - name: DatabaseConnections
+          statistics: [Average, Maximum]
+        - name: FreeStorageSpace
+          statistics: [Average]
+        - name: ReadIOPS
+          statistics: [Average]
+        - name: WriteIOPS
+          statistics: [Average]
+
+    - type: AWS/ElastiCache
+      regions:
+        - ap-south-1
+      period: 60
+      length: 300
+      metrics:
+        - name: CPUUtilization
+          statistics: [Average]
+        - name: BytesUsedForCache
+          statistics: [Average]
+        - name: CacheHits
+          statistics: [Sum]
+        - name: CacheMisses
+          statistics: [Sum]
+        - name: CurrConnections
+          statistics: [Average]

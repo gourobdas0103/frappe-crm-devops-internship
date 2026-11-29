@@ -1,0 +1,145 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 40 },
+              { "color": "red", "value": 50 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "id": 1,
+      "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [
+        {
+          "expr": "vector(50.0)",
+          "legendFormat": "Monthly Budget ($50)",
+          "refId": "A"
+        }
+      ],
+      "title": "AWS Monthly Budget Cap (Task 15)",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        }
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "id": 2,
+      "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [
+        {
+          "expr": "clamp_min(((avg(aws_ecs_running_task_count_average{dimension_ServiceName=\"frappe-crm-service\"}) - 1) / clamp_min(avg(aws_ecs_running_task_count_average{dimension_ServiceName=\"frappe-crm-service\"}), 1)) * 100, 0)",
+          "legendFormat": "Spot Share %",
+          "refId": "A"
+        }
+      ],
+      "title": "Estimated Fargate Spot Task Share",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 } },
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "id": 3,
+      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [
+        {
+          "expr": "avg(aws_ecs_cpuutilization_average{dimension_ServiceName=\"frappe-crm-service\"})",
+          "legendFormat": "Avg CPU %",
+          "refId": "A"
+        }
+      ],
+      "title": "Compute Efficiency (CPU vs 70% Target)",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "d" } },
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "id": 4,
+      "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [
+        {
+          "expr": "vector(7)",
+          "legendFormat": "Retention (Days)",
+          "refId": "A"
+        }
+      ],
+      "title": "TSDB & Loki Retention Policy",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "none", "min": 0 } },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "id": 5,
+      "targets": [
+        {
+          "expr": "vector(1)",
+          "legendFormat": "FARGATE Base (On-Demand Guaranteed)",
+          "refId": "A"
+        },
+        {
+          "expr": "clamp_min(avg(aws_ecs_running_task_count_average{dimension_ServiceName=\"frappe-crm-service\"}) - 1, 0)",
+          "legendFormat": "FARGATE_SPOT Scale-Out Tasks (80% Weight)",
+          "refId": "B"
+        }
+      ],
+      "title": "On-Demand (Base 1) vs Fargate Spot Task Distribution",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 } },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "id": 6,
+      "targets": [
+        {
+          "expr": "avg(aws_ecs_cpuutilization_average{dimension_ServiceName=\"frappe-crm-service\"})",
+          "legendFormat": "ECS CPU %",
+          "refId": "A"
+        },
+        {
+          "expr": "avg(aws_ecs_memory_utilization_average{dimension_ServiceName=\"frappe-crm-service\"})",
+          "legendFormat": "ECS Memory %",
+          "refId": "B"
+        },
+        {
+          "expr": "avg(aws_rds_cpuutilization_average)",
+          "legendFormat": "RDS CPU %",
+          "refId": "C"
+        }
+      ],
+      "title": "Resource Utilization vs Auto-Scaling Targets",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "tags": ["frappe-crm", "finops", "spot", "task16"],
+  "time": { "from": "now-6h", "to": "now" },
+  "title": "Frappe CRM — FinOps & Spot Efficiency",
+  "uid": "frappe-crm-finops"
+}

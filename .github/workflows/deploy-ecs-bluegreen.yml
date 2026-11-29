@@ -3,6 +3,7 @@ name: Deploy Frappe CRM to AWS ECS Fargate (Blue-Green)
 on:
   push:
     branches:
+      - task16-gourobdas0103
       - task15-gourobdas0103
       - task14-gourobdas0103
       - task-gourobdas0103
@@ -10,6 +11,7 @@ on:
   pull_request:
     branches:
       - main
+      - task16-gourobdas0103
       - task15-gourobdas0103
       - task14-gourobdas0103
   workflow_dispatch:
@@ -54,6 +56,21 @@ jobs:
           test -f docker/task-definition.json || (echo "task-definition.json missing" && exit 1)
           jq . docker/task-definition.json > /dev/null
           echo "Infrastructure, AppSpec, and Task Definition validated successfully."
+
+      - name: Validate Task 16 Monitoring PLG Stack
+        run: |
+          test -f monitoring/prometheus/prometheus.yml
+          test -f monitoring/prometheus/alert-rules.yml
+          test -f monitoring/loki/loki-config.yml
+          test -f monitoring/loki/promtail-config.yml
+          test -f monitoring/loki/fluent-bit.conf
+          test -f monitoring/yace/config.yml
+          test -f monitoring/docker-compose.monitoring.yml
+          for f in monitoring/grafana/provisioning/dashboards/json/*.json; do
+            jq . "$f" > /dev/null
+          done
+          docker compose -f monitoring/docker-compose.monitoring.yml config -q
+          echo "PLG monitoring configurations and Grafana dashboards validated."
 
   build-and-push:
     name: Build & Push Image to AWS ECR

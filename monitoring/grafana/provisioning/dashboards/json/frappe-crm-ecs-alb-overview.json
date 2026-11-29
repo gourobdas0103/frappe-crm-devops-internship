@@ -1,0 +1,229 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 50 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "id": 1,
+      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [
+        {
+          "expr": "sum(rate(aws_applicationelb_request_count_sum[5m]))",
+          "legendFormat": "ALB RPS",
+          "refId": "A"
+        }
+      ],
+      "title": "ALB Requests / sec",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.5 },
+              { "color": "red", "value": 1.5 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "id": 2,
+      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [
+        {
+          "expr": "avg(aws_applicationelb_target_response_time_p95)",
+          "legendFormat": "p95 Latency",
+          "refId": "A"
+        }
+      ],
+      "title": "ALB Target Response Time (p95)",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "id": 3,
+      "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [
+        {
+          "expr": "avg(aws_ecs_running_task_count_average{dimension_ServiceName=\"frappe-crm-service\"})",
+          "legendFormat": "Running Tasks",
+          "refId": "A"
+        }
+      ],
+      "title": "ECS Running Tasks",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "id": 4,
+      "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [
+        {
+          "expr": "min(aws_applicationelb_healthy_host_count_minimum)",
+          "legendFormat": "Healthy Targets",
+          "refId": "A"
+        }
+      ],
+      "title": "ALB Healthy Target Hosts",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "reqps" } },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "id": 5,
+      "targets": [
+        {
+          "expr": "sum(rate(aws_applicationelb_httpcode_target_2_xx_count_sum[5m]))",
+          "legendFormat": "2XX",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(aws_applicationelb_httpcode_target_4_xx_count_sum[5m]))",
+          "legendFormat": "4XX",
+          "refId": "B"
+        },
+        {
+          "expr": "sum(rate(aws_applicationelb_httpcode_target_5_xx_count_sum[5m]))",
+          "legendFormat": "5XX",
+          "refId": "C"
+        }
+      ],
+      "title": "ALB HTTP Status Codes (2XX / 4XX / 5XX)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s" } },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "id": 6,
+      "targets": [
+        {
+          "expr": "avg(aws_applicationelb_target_response_time_average)",
+          "legendFormat": "Average",
+          "refId": "A"
+        },
+        {
+          "expr": "avg(aws_applicationelb_target_response_time_p95)",
+          "legendFormat": "p95",
+          "refId": "B"
+        },
+        {
+          "expr": "avg(aws_applicationelb_target_response_time_p99)",
+          "legendFormat": "p99",
+          "refId": "C"
+        }
+      ],
+      "title": "ALB Target Response Latency",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+      "id": 7,
+      "targets": [
+        {
+          "expr": "avg(aws_ecs_cpuutilization_average{dimension_ServiceName=\"frappe-crm-service\"})",
+          "legendFormat": "CPU Avg %",
+          "refId": "A"
+        },
+        {
+          "expr": "max(aws_ecs_cpuutilization_maximum{dimension_ServiceName=\"frappe-crm-service\"})",
+          "legendFormat": "CPU Max %",
+          "refId": "B"
+        }
+      ],
+      "title": "ECS Fargate CPU Utilization (Target: 70%)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+      "id": 8,
+      "targets": [
+        {
+          "expr": "avg(aws_ecs_memory_utilization_average{dimension_ServiceName=\"frappe-crm-service\"})",
+          "legendFormat": "Memory Avg %",
+          "refId": "A"
+        },
+        {
+          "expr": "max(aws_ecs_memory_utilization_maximum{dimension_ServiceName=\"frappe-crm-service\"})",
+          "legendFormat": "Memory Max %",
+          "refId": "B"
+        }
+      ],
+      "title": "ECS Fargate Memory Utilization (Target: 80%)",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["frappe-crm", "ecs", "alb", "task16"],
+  "time": { "from": "now-3h", "to": "now" },
+  "title": "Frappe CRM — ECS Fargate & ALB Overview",
+  "uid": "frappe-crm-ecs-alb"
+}

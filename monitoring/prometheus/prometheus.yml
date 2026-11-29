@@ -1,0 +1,69 @@
+# =============================================================================
+# Prometheus Configuration — Frappe CRM Production Observability (Task 16)
+# FinOps Alignment: 30s scrape interval & 7d TSDB retention
+# =============================================================================
+
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+  scrape_timeout: 10s
+  external_labels:
+    project: "frappe-crm"
+    environment: "prod"
+    region: "ap-south-1"
+    cost_center: "DevOps-FinOps"
+
+rule_files:
+  - /etc/prometheus/alert-rules.yml
+
+scrape_configs:
+  # 1. Prometheus Self-Monitoring
+  - job_name: "prometheus"
+    scrape_interval: 60s
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels:
+          service: "prometheus"
+          tier: "observability"
+
+  # 2. Frappe CRM Application Health & Metrics (Local / ECS Task)
+  - job_name: "frappe-crm"
+    scrape_interval: 30s
+    metrics_path: "/api/method/frappe.ping"
+    static_configs:
+      - targets: ["frappe:8000"]
+        labels:
+          service: "frappe-crm"
+          tier: "application"
+          cluster: "frappe-crm-cluster"
+
+  # 3. RDS MariaDB Exporter (Data Tier)
+  - job_name: "mysqld-exporter"
+    scrape_interval: 30s
+    static_configs:
+      - targets: ["mysqld-exporter:9104"]
+        labels:
+          service: "rds-mariadb"
+          tier: "data"
+          db_instance: "db.t4g.micro"
+
+  # 4. ElastiCache Redis Exporter (Cache & Queue Tier)
+  - job_name: "redis-exporter"
+    scrape_interval: 30s
+    static_configs:
+      - targets: ["redis-exporter:9121"]
+        labels:
+          service: "elasticache-redis"
+          tier: "cache"
+          cache_node: "cache.t4g.micro"
+
+  # 5. YACE (Yet Another CloudWatch Exporter) for AWS ALB, ECS Fargate, RDS, Redis
+  - job_name: "aws-cloudwatch-yace"
+    scrape_interval: 60s
+    scrape_timeout: 30s
+    static_configs:
+      - targets: ["yace:5000"]
+        labels:
+          service: "aws-cloudwatch"
+          tier: "infrastructure"
+          cluster: "frappe-crm-cluster"

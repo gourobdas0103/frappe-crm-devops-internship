@@ -91,3 +91,14 @@ output "ecs_capacity_provider_strategy" {
     scale_out_ratio = "1 Fargate : 4 Fargate Spot (80% Spot allocation)"
   }
 }
+
+# --- Task 16: Observability Outputs ---
+output "grafana_url" {
+  description = "Grafana Observability UI URL via ALB Port 3000"
+  value       = var.enable_monitoring ? "http://${aws_lb.main.dns_name}:3000" : "disabled"
+}
+
+output "monitoring_ecs_service" {
+  description = "Name of the PLG Observability ECS Fargate Spot service"
+  value       = var.enable_monitoring ? aws_ecs_service.monitoring[0].name : "disabled"
+}

@@ -214,3 +214,28 @@ variable "ecs_memory_target_utilization" {
   type        = number
   default     = 80.0
 }
+
+# --- Task 16: Observability (PLG Stack) ---
+variable "enable_monitoring" {
+  description = "Enable Task 16 PLG observability stack (Prometheus, Loki, Grafana) on ECS Fargate Spot"
+  type        = bool
+  default     = true
+}
+
+variable "monitoring_cpu" {
+  description = "Fargate CPU units for the PLG monitoring task (512 = 0.5 vCPU)"
+  type        = number
+  default     = 512
+}
+
+variable "monitoring_memory" {
+  description = "Fargate memory in MB for the PLG monitoring task (1024 = 1 GB)"
+  type        = number
+  default     = 1024
+}
+
+variable "monitoring_allowed_cidr" {
+  description = "CIDR block allowed to access Grafana UI on ALB port 3000"
+  type        = string
+  default     = "0.0.0.0/0"
+}

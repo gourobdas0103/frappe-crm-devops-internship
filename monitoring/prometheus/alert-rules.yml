@@ -1,0 +1,125 @@
+# =============================================================================
+# Prometheus Alerting Rules — Frappe CRM Production & FinOps Guardrails
+# =============================================================================
+
+groups:
+  - name: frappe_crm_alb_and_ecs_alerts
+    interval: 30s
+    rules:
+      - alert: HighHTTP5xxErrorRate
+        expr: |
+          (
+            sum(rate(aws_applicationelb_httpcode_target_5_xx_count_sum[5m]))
+            /
+            clamp_min(sum(rate(aws_applicationelb_request_count_sum[5m])), 1)
+          ) * 100 > 5
+        for: 3m
+        labels:
+          severity: critical
+          service: alb
+          notify: aws-sns
+        annotations:
+          summary: "High HTTP 5XX error rate on Frappe CRM ALB (> 5%)"
+          description: "ALB target 5XX error rate is {{ printf \"%.2f\" $value }}% over the last 5 minutes."
+
+      - alert: ALBTargetHealthDown
+        expr: |
+          min(aws_applicationelb_healthy_host_count_minimum) < 1
+        for: 2m
+        labels:
+          severity: critical
+          service: alb
+          notify: aws-sns
+        annotations:
+          summary: "No healthy ECS targets behind Frappe CRM ALB"
+          description: "Healthy host count dropped below 1. Check ECS service frappe-crm-service and Blue/Green target groups."
+
+      - alert: ECSHighCPUUtilization
+        expr: |
+          avg(aws_ecs_cpuutilization_average{dimension_ServiceName="frappe-crm-service"}) > 85
+        for: 5m
+        labels:
+          severity: warning
+          service: ecs
+          notify: aws-sns
+        annotations:
+          summary: "ECS Fargate CPU utilization > 85%"
+          description: "Average CPU utilization for frappe-crm-service is {{ printf \"%.1f\" $value }}% (auto-scaling target is 70%)."
+
+      - alert: ECSHighMemoryUtilization
+        expr: |
+          avg(aws_ecs_memory_utilization_average{dimension_ServiceName="frappe-crm-service"}) > 85
+        for: 5m
+        labels:
+          severity: warning
+          service: ecs
+          notify: aws-sns
+        annotations:
+          summary: "ECS Fargate Memory utilization > 85%"
+          description: "Average Memory utilization for frappe-crm-service is {{ printf \"%.1f\" $value }}% (auto-scaling target is 80%)."
+
+      - alert: FargateSpotInterruptionWarning
+        expr: |
+          delta(aws_ecs_running_task_count_average{dimension_ServiceName="frappe-crm-service"}[5m]) < -1
+          and
+          avg(aws_ecs_running_task_count_average{dimension_ServiceName="frappe-crm-service"}) >= 1
+        for: 1m
+        labels:
+          severity: warning
+          service: ecs-finops
+          notify: aws-sns
+        annotations:
+          summary: "Rapid ECS Fargate Spot task count drop detected"
+          description: "Running task count dropped abruptly, indicating potential Fargate Spot interruption or capacity reclaim. Baseline FARGATE task remains active."
+
+  - name: frappe_crm_data_tier_alerts
+    interval: 30s
+    rules:
+      - alert: RDSHighConnectionSaturation
+        expr: |
+          mysql_global_status_threads_connected / clamp_min(mysql_global_variables_max_connections, 1) * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+          service: rds-mariadb
+          notify: aws-sns
+        annotations:
+          summary: "RDS MariaDB connection saturation > 80%"
+          description: "Active MariaDB connections are at {{ printf \"%.1f\" $value }}% of max_connections."
+
+      - alert: RDSLowFreeStorageSpace
+        expr: |
+          aws_rds_free_storage_space_average / 1073741824 < 3
+        for: 10m
+        labels:
+          severity: critical
+          service: rds-mariadb
+          notify: aws-sns
+        annotations:
+          summary: "RDS MariaDB free storage below 3 GB"
+          description: "RDS free storage is {{ printf \"%.2f\" $value }} GB. Check gp3 autoscaling (max 50 GB)."
+
+      - alert: RedisHighMemoryUsage
+        expr: |
+          redis_memory_used_bytes / clamp_min(redis_memory_max_bytes, 1) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          service: elasticache-redis
+          notify: aws-sns
+        annotations:
+          summary: "ElastiCache Redis memory usage > 85%"
+          description: "Redis memory utilization is {{ printf \"%.1f\" $value }}%."
+
+  - name: observability_stack_health
+    interval: 60s
+    rules:
+      - alert: ScrapeTargetDown
+        expr: up == 0
+        for: 3m
+        labels:
+          severity: warning
+          service: observability
+        annotations:
+          summary: "Prometheus scrape target {{ $labels.job }} is down"
+          description: "Target {{ $labels.instance }} in job {{ $labels.job }} has been unreachable for 3 minutes."
