@@ -110,7 +110,9 @@ resource "aws_iam_policy" "monitoring_observability" {
         Action = [
           "cloudwatch:GetMetricData",
           "cloudwatch:ListMetrics",
-          "tag:GetResources"
+          "tag:GetResources",
+          "logs:DescribeLogStreams",
+          "logs:FilterLogEvents"
         ]
         Resource = "*"
       },
@@ -142,12 +144,52 @@ resource "aws_ecs_task_definition" "monitoring" {
 
   container_definitions = jsonencode([
     {
+      name       = "yace"
+      image      = "ghcr.io/nerdswords/yet-another-cloudwatch-exporter:v0.60.0"
+      essential  = false
+      entryPoint = ["sh", "-c"]
+      command = [
+        "wget -qO /tmp/config.yml https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/yace/config.yml && exec yace -config.file=/tmp/config.yml -listen-address=:5000"
+      ]
+      environment = [
+        { name = "AWS_REGION", value = var.aws_region }
+      ]
+      portMappings = [
+        { containerPort = 5000, hostPort = 5000, protocol = "tcp" }
+      ]
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          "awslogs-group"         = aws_cloudwatch_log_group.monitoring[0].name
+          "awslogs-region"        = var.aws_region
+          "awslogs-stream-prefix" = "yace"
+        }
+      }
+    },
+    {
+      name       = "cw-to-loki"
+      image      = "python:3.12-alpine"
+      essential  = false
+      entryPoint = ["sh", "-c"]
+      command = [
+        "pip install -q boto3 && python -u -c \"import boto3,json,time,urllib.request; logs=boto3.client('logs',region_name='${var.aws_region}'); since=int((time.time()-900)*1000)\nwhile True:\n now=int(time.time()*1000)\n for g,svc in [('/ecs/${var.project_name}','frappe-crm'),('/ecs/${var.project_name}-monitoring','monitoring')]:\n  try:\n   evs=logs.filter_log_events(logGroupName=g,startTime=since,limit=50).get('events',[])\n   if evs:\n    vals=[[str(e['timestamp']*1000000),e['message']] for e in evs]\n    body=json.dumps({'streams':[{'stream':{'project':'${var.project_name}','environment':'${var.environment}','cluster':'${var.project_name}-cluster','service':svc},'values':vals}]}).encode()\n    req=urllib.request.Request('http://localhost:3100/loki/api/v1/push',data=body,headers={'Content-Type':'application/json'})\n    urllib.request.urlopen(req,timeout=5)\n  except Exception: pass\n since=now\n time.sleep(20)\""
+      ]
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          "awslogs-group"         = aws_cloudwatch_log_group.monitoring[0].name
+          "awslogs-region"        = var.aws_region
+          "awslogs-stream-prefix" = "cw-to-loki"
+        }
+      }
+    },
+    {
       name       = "prometheus"
       image      = "prom/prometheus:v2.54.1"
       essential  = true
       entryPoint = ["sh", "-c"]
       command = [
-        "wget -qO /etc/prometheus/prometheus.yml https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/prometheus/prometheus.yml && wget -qO /etc/prometheus/alert-rules.yml https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/prometheus/alert-rules.yml && exec /bin/prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus --storage.tsdb.retention.time=7d"
+        "wget -qO /etc/prometheus/prometheus.yml https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/prometheus/prometheus.yml && sed -i 's|yace:5000|localhost:5000|g' /etc/prometheus/prometheus.yml && wget -qO /etc/prometheus/alert-rules.yml https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/prometheus/alert-rules.yml && exec /bin/prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus --storage.tsdb.retention.time=7d"
       ]
       portMappings = [
         { containerPort = 9090, hostPort = 9090, protocol = "tcp" }
@@ -183,14 +225,15 @@ resource "aws_ecs_task_definition" "monitoring" {
       essential  = true
       entryPoint = ["sh", "-c"]
       command = [
-        "mkdir -p /etc/grafana/provisioning/datasources /etc/grafana/provisioning/dashboards/json && wget -qO /etc/grafana/provisioning/datasources/datasources.yml https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/grafana/provisioning/datasources/datasources.yml && sed -i 's|http://prometheus:9090|http://localhost:9090|g; s|http://loki:3100|http://localhost:3100|g' /etc/grafana/provisioning/datasources/datasources.yml && wget -qO /etc/grafana/provisioning/dashboards/dashboards.yml https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/grafana/provisioning/dashboards/dashboards.yml && for f in frappe-crm-ecs-alb-overview.json frappe-crm-data-tier-health.json frappe-crm-logs-explorer.json frappe-crm-finops-spot-efficiency.json; do wget -qO /etc/grafana/provisioning/dashboards/json/$f https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/grafana/provisioning/dashboards/json/$f; done && exec /run.sh"
+        "mkdir -p /etc/grafana/provisioning/datasources /etc/grafana/provisioning/dashboards/json && wget -qO /etc/grafana/provisioning/datasources/datasources.yml https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/grafana/provisioning/datasources/datasources.yml && sed -i 's|http://prometheus:9090|http://localhost:9090|g; s|http://loki:3100|http://localhost:3100|g' /etc/grafana/provisioning/datasources/datasources.yml && wget -qO /etc/grafana/provisioning/dashboards/dashboards.yml https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/grafana/provisioning/dashboards/dashboards.yml && for f in frappe-crm-home-overview.json frappe-crm-ecs-alb-overview.json frappe-crm-data-tier-health.json frappe-crm-logs-explorer.json frappe-crm-finops-spot-efficiency.json; do wget -qO /etc/grafana/provisioning/dashboards/json/$f https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/grafana/provisioning/dashboards/json/$f; done && exec /run.sh"
       ]
       portMappings = [
         { containerPort = 3000, hostPort = 3000, protocol = "tcp" }
       ]
       environment = [
         { name = "GF_USERS_ALLOW_SIGN_UP", value = "false" },
-        { name = "GF_UNIFIED_ALERTING_ENABLED", value = "true" }
+        { name = "GF_UNIFIED_ALERTING_ENABLED", value = "true" },
+        { name = "GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH", value = "/etc/grafana/provisioning/dashboards/json/frappe-crm-home-overview.json" }
       ]
       logConfiguration = {
         logDriver = "awslogs"
