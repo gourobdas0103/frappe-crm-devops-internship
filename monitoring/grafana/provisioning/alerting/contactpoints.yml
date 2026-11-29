@@ -13,6 +13,5 @@ contactPoints:
         type: sns
         disableResolveMessage: false
         settings:
-          topic: arn:aws:sns:ap-south-1:394123064953:frappe-crm-budget-alerts
-          auth_provider: default
+          topic_arn: arn:aws:sns:ap-south-1:394123064953:frappe-crm-budget-alerts
           subject: "[Frappe CRM Observability] {{ .Status | toUpper }}: {{ .CommonLabels.alertname }}"
