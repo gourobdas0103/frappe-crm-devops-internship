@@ -8,7 +8,7 @@ apiVersion: 1
 groups:
   - orgId: 1
     name: frappe-crm-production-alerts
-    folder: Frappe CRM
+    folder: Frappe CRM Alerts
     interval: 1m
     rules:
       - uid: frappe-crm-alb-target-down
