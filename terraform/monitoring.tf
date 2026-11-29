@@ -142,13 +142,12 @@ resource "aws_ecs_task_definition" "monitoring" {
 
   container_definitions = jsonencode([
     {
-      name      = "prometheus"
-      image     = "prom/prometheus:v2.54.1"
-      essential = true
+      name       = "prometheus"
+      image      = "prom/prometheus:v2.54.1"
+      essential  = true
+      entryPoint = ["sh", "-c"]
       command = [
-        "--config.file=/etc/prometheus/prometheus.yml",
-        "--storage.tsdb.path=/prometheus",
-        "--storage.tsdb.retention.time=7d"
+        "wget -qO /etc/prometheus/prometheus.yml https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/prometheus/prometheus.yml && wget -qO /etc/prometheus/alert-rules.yml https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/prometheus/alert-rules.yml && exec /bin/prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus --storage.tsdb.retention.time=7d"
       ]
       portMappings = [
         { containerPort = 9090, hostPort = 9090, protocol = "tcp" }
@@ -179,9 +178,13 @@ resource "aws_ecs_task_definition" "monitoring" {
       }
     },
     {
-      name      = "grafana"
-      image     = "grafana/grafana:11.2.0"
-      essential = true
+      name       = "grafana"
+      image      = "grafana/grafana:11.2.0"
+      essential  = true
+      entryPoint = ["sh", "-c"]
+      command = [
+        "mkdir -p /etc/grafana/provisioning/datasources /etc/grafana/provisioning/dashboards/json && wget -qO /etc/grafana/provisioning/datasources/datasources.yml https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/grafana/provisioning/datasources/datasources.yml && sed -i 's|http://prometheus:9090|http://localhost:9090|g; s|http://loki:3100|http://localhost:3100|g' /etc/grafana/provisioning/datasources/datasources.yml && wget -qO /etc/grafana/provisioning/dashboards/dashboards.yml https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/grafana/provisioning/dashboards/dashboards.yml && for f in frappe-crm-ecs-alb-overview.json frappe-crm-data-tier-health.json frappe-crm-logs-explorer.json frappe-crm-finops-spot-efficiency.json; do wget -qO /etc/grafana/provisioning/dashboards/json/$f https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/grafana/provisioning/dashboards/json/$f; done && exec /run.sh"
+      ]
       portMappings = [
         { containerPort = 3000, hostPort = 3000, protocol = "tcp" }
       ]
