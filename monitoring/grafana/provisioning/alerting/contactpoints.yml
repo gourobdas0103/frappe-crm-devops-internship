@@ -1,0 +1,18 @@
+# =============================================================================
+# Grafana Unified Alerting — Contact Points (AWS SNS -> gourobdas0103@gmail.com)
+# Uses ECS Task Role IAM permissions (sns:Publish on frappe-crm-budget-alerts)
+# =============================================================================
+
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: aws-sns-email
+    receivers:
+      - uid: aws-sns-gourobdas
+        type: sns
+        disableResolveMessage: false
+        settings:
+          topic: arn:aws:sns:ap-south-1:394123064953:frappe-crm-budget-alerts
+          auth_provider: default
+          subject: "[Frappe CRM Observability] {{ .Status | toUpper }}: {{ .CommonLabels.alertname }}"

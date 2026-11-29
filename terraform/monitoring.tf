@@ -225,12 +225,14 @@ resource "aws_ecs_task_definition" "monitoring" {
       essential  = true
       entryPoint = ["sh", "-c"]
       command = [
-        "mkdir -p /etc/grafana/provisioning/datasources /etc/grafana/provisioning/dashboards/json && wget -qO /etc/grafana/provisioning/datasources/datasources.yml https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/grafana/provisioning/datasources/datasources.yml && sed -i 's|http://prometheus:9090|http://localhost:9090|g; s|http://loki:3100|http://localhost:3100|g' /etc/grafana/provisioning/datasources/datasources.yml && wget -qO /etc/grafana/provisioning/dashboards/dashboards.yml https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/grafana/provisioning/dashboards/dashboards.yml && for f in frappe-crm-home-overview.json frappe-crm-ecs-alb-overview.json frappe-crm-data-tier-health.json frappe-crm-logs-explorer.json frappe-crm-finops-spot-efficiency.json; do wget -qO /etc/grafana/provisioning/dashboards/json/$f https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/grafana/provisioning/dashboards/json/$f; done && exec /run.sh"
+        "mkdir -p /etc/grafana/provisioning/datasources /etc/grafana/provisioning/dashboards/json /etc/grafana/provisioning/alerting && wget -qO /etc/grafana/provisioning/datasources/datasources.yml https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/grafana/provisioning/datasources/datasources.yml && sed -i 's|http://prometheus:9090|http://localhost:9090|g; s|http://loki:3100|http://localhost:3100|g' /etc/grafana/provisioning/datasources/datasources.yml && wget -qO /etc/grafana/provisioning/dashboards/dashboards.yml https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/grafana/provisioning/dashboards/dashboards.yml && for f in frappe-crm-home-overview.json frappe-crm-ecs-alb-overview.json frappe-crm-data-tier-health.json frappe-crm-logs-explorer.json frappe-crm-finops-spot-efficiency.json; do wget -qO /etc/grafana/provisioning/dashboards/json/$f https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/grafana/provisioning/dashboards/json/$f; done && for a in contactpoints.yml policies.yml alertrules.yml; do wget -qO /etc/grafana/provisioning/alerting/$a https://raw.githubusercontent.com/gourobdas0103/frappe-crm-devops-internship/task16-gourobdas0103/monitoring/grafana/provisioning/alerting/$a; done && exec /run.sh"
       ]
       portMappings = [
         { containerPort = 3000, hostPort = 3000, protocol = "tcp" }
       ]
       environment = [
+        { name = "AWS_REGION", value = var.aws_region },
+        { name = "AWS_SDK_LOAD_CONFIG", value = "true" },
         { name = "GF_USERS_ALLOW_SIGN_UP", value = "false" },
         { name = "GF_UNIFIED_ALERTING_ENABLED", value = "true" },
         { name = "GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH", value = "/etc/grafana/provisioning/dashboards/json/frappe-crm-home-overview.json" }

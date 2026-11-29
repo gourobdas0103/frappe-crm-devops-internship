@@ -1,0 +1,14 @@
+# =============================================================================
+# Grafana Unified Alerting — Notification Policies
+# Routes all Frappe CRM alerts to AWS SNS -> gourobdas0103@gmail.com
+# =============================================================================
+
+apiVersion: 1
+
+policies:
+  - orgId: 1
+    receiver: aws-sns-email
+    group_by: ["grafana_folder", "alertname"]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h

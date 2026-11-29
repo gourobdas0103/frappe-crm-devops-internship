@@ -1,0 +1,160 @@
+# =============================================================================
+# Grafana Unified Alerting — Production Alert Rules (Prometheus + Loki)
+# Notifications routed via aws-sns-email -> gourobdas0103@gmail.com
+# =============================================================================
+
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: frappe-crm-production-alerts
+    folder: Frappe CRM
+    interval: 1m
+    rules:
+      - uid: frappe-crm-alb-target-down
+        title: ALB Target Health Down
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: min(aws_applicationelb_healthy_host_count_minimum >= 0)
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [1]
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    type: last
+              type: threshold
+              expression: A
+              refId: C
+        noDataState: OK
+        execErrState: OK
+        for: 2m
+        annotations:
+          summary: "ALB healthy target count dropped below 1"
+        labels:
+          severity: critical
+          service: alb
+
+      - uid: frappe-crm-ecs-high-cpu
+        title: ECS High CPU Utilization (>85%)
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: avg(aws_ecs_cpuutilization_average{dimension_ServiceName="frappe-crm-service"} >= 0)
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [85]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    type: last
+              type: threshold
+              expression: A
+              refId: C
+        noDataState: OK
+        execErrState: OK
+        for: 5m
+        annotations:
+          summary: "ECS frappe-crm-service CPU exceeded 85%"
+        labels:
+          severity: warning
+          service: ecs
+
+      - uid: frappe-crm-ecs-high-memory
+        title: ECS High Memory Utilization (>85%)
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: avg(aws_ecs_memory_utilization_average{dimension_ServiceName="frappe-crm-service"} >= 0)
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [85]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    type: last
+              type: threshold
+              expression: A
+              refId: C
+        noDataState: OK
+        execErrState: OK
+        for: 5m
+        annotations:
+          summary: "ECS frappe-crm-service Memory exceeded 85%"
+        labels:
+          severity: warning
+          service: ecs
+
+      - uid: frappe-crm-loki-error-spike
+        title: Loki Error Log Spike (>20 errors in 5m)
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: loki
+            model:
+              expr: sum(count_over_time({project="frappe-crm"} |~ "(?i)(error|exception|critical)" [5m]))
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [20]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    type: last
+              type: threshold
+              expression: A
+              refId: C
+        noDataState: OK
+        execErrState: OK
+        for: 2m
+        annotations:
+          summary: "High rate of error/exception logs in Frappe CRM"
+        labels:
+          severity: warning
+          service: loki

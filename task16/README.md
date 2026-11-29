@@ -79,6 +79,7 @@ flowchart LR
 | **Grafana** | 5 Dashboards-as-Code + Home Page | Auto-provisioned Prometheus & Loki datasources + 5 JSON dashboards | [`monitoring/grafana/provisioning/`](../monitoring/grafana/provisioning/) |
 | **Local Stack** | One-command local PLG verification | Runs Prometheus, Loki, Promtail, Grafana, MySQL & Redis exporters | [`monitoring/docker-compose.monitoring.yml`](../monitoring/docker-compose.monitoring.yml) |
 | **Terraform IaC** | AWS ECS `FARGATE_SPOT` deployment | `enable_monitoring` toggle, ALB `:3000`, PrivateLink VPCE SG, `default_tags` | [`terraform/monitoring.tf`](../terraform/monitoring.tf) |
+| **Email Alerts** | Grafana → AWS SNS → `gourobdas0103@gmail.com` | Unified Alerting contact point (`aws-sns-email`), policy & 4 alert rules | [`monitoring/grafana/provisioning/alerting/`](../monitoring/grafana/provisioning/alerting/) |
 | **CI/CD Checks** | Automated config & dashboard lint | Validates `terraform fmt`, `docker compose config`, and all JSON dashboards | [`.github/workflows/deploy-ecs-bluegreen.yml`](../.github/workflows/deploy-ecs-bluegreen.yml) |
 
 ### 5 Provisioned Grafana Dashboards
